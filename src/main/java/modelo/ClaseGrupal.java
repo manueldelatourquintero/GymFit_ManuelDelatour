@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
 
 import java.util.ArrayList;
@@ -40,5 +36,36 @@ public class ClaseGrupal {
 
     public ArrayList<Socio> getListaEspera() {
         return listaEspera;
+    }
+
+    public boolean tieneCupo() {
+        return inscritos.size() < cupo;
+    }
+
+    public boolean estaInscrito(String documento) {
+        for (Socio s : inscritos) {
+            if (s.getDocumento().equals(documento)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean estaEnEspera(String documento) {
+        for (Socio s : listaEspera) {
+            if (s.getDocumento().equals(documento)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void agregarInscrito(Socio s) {
+        inscritos.add(s);
+    }
+
+    public int agregarAEspera(Socio s) {
+        listaEspera.add(s);
+        return listaEspera.size();
     }
 }

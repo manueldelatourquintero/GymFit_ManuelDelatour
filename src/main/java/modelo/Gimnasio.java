@@ -10,9 +10,11 @@ import java.util.ArrayList;
 public class Gimnasio {
 
     private ArrayList<ClaseGrupal> clases;
+    private ArrayList<Socio> socios;
 
     public Gimnasio() {
         this.clases = new ArrayList<>();
+        this.socios = new ArrayList<>();
     }
 
     private ClaseGrupal buscarCodigo(String codigo) {
@@ -22,6 +24,25 @@ public class Gimnasio {
             }
         }
         return null;
+    }
+
+    private Socio buscarSocio(String documento) {
+        for (Socio s : socios) {
+            if (s.getDocumento().equals(documento)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private int contarClasesInscritas(String documento) {
+        int contador = 0;
+        for (ClaseGrupal c : clases) {
+            if (c.estaInscrito(documento)) {
+                contador++;
+            }
+        }
+        return contador;
     }
 
     // RF1. Clases grupales - boton "Registrar clase"
@@ -54,11 +75,9 @@ public class Gimnasio {
         String hoja = "";
 
         for (ClaseGrupal claseActual : clases) {
-            // 1. Encabezado: codigo, nombre y (cuantos inscritos hay / cupo maximo)
             hoja += claseActual.getCodigo() + " - " + claseActual.getNombre()
                   + " (" + claseActual.getInscritos().size() + "/" + claseActual.getCupo() + ")\n";
 
-            // 2. Recorrido pequeno para los inscritos de ESTA clase
             hoja += "  Inscritos: ";
             if (claseActual.getInscritos().isEmpty()) {
                 hoja += "Ninguno";
@@ -74,7 +93,6 @@ public class Gimnasio {
             }
             hoja += "\n";
 
-            // 3. Recorrido para la lista de espera de ESTA clase en orden
             hoja += "  Lista Espera: ";
             if (claseActual.getListaEspera().isEmpty()) {
                 hoja += "Ninguno";
@@ -89,15 +107,71 @@ public class Gimnasio {
                 }
             }
 
-            hoja += "\n\n"; // Espacio en blanco para separar la siguiente clase
+            hoja += "\n\n";
         }
 
-        return hoja; // SIEMPRE afuera del for
+        return hoja;
     }
 
     // RF2. Inscribir socio - boton "Inscribir"
     public String inscribir(String documento, String nombre, String plan, String codigoClase) {
-        return "inscribir: sin implementar";
+        if (documento == null || documento.trim().isEmpty() || nombre == null || nombre.trim().isEmpty()) {
+            return "Error: Documento y Nombre son obligatorios";
+        }
+        if (codigoClase == null || codigoClase.trim().isEmpty()) {
+            return "Error: Codigo de clase es obligatorio";
+        }
+
+        String docLimpio = documento.trim();
+        String nombreLimpio = nombre.trim();
+        String codigoLimpio = codigoClase.trim();
+
+        ClaseGrupal clase = buscarCodigo(codigoLimpio);
+        if (clase == null) {
+            return "Error: " + codigoLimpio + " no existe";
+        }
+
+        Socio socio = buscarSocio(docLimpio);
+        if (socio != null) {
+            if (!socio.getNombre().equalsIgnoreCase(nombreLimpio)) {
+                return "Error: el documento " + docLimpio + " es de " + socio.getNombre();
+            }
+        } else {
+            String planLimpio = "";
+            if (plan != null) {
+                planLimpio = plan.trim().toUpperCase();
+            }
+            if (!"BASICO".equals(planLimpio) && !"PREMIUM".equals(planLimpio)) {
+                return "Error: plan invalido";
+            }
+            socio = new Socio(docLimpio, nombreLimpio, planLimpio);
+            socios.add(socio);
+        }
+
+        if (clase.estaInscrito(socio.getDocumento())) {
+            return "Error: ya esta inscrito en " + clase.getCodigo();
+        }
+        if (clase.estaEnEspera(socio.getDocumento())) {
+            return "Error: ya esta en lista de espera en " + clase.getCodigo();
+        }
+
+        int clasesActuales = contarClasesInscritas(socio.getDocumento());
+        if (socio.esBasico() && clasesActuales >= 2) {
+            return "Error: plan BASICO con 2 clases";
+        }
+
+        if (clase.tieneCupo()) {
+            clase.agregarInscrito(socio);
+            int totalAhora = clasesActuales + 1;
+            String mensaje = "Inscrito (" + clase.getInscritos().size() + "/" + clase.getCupo() + ")";
+            if (socio.esBasico() && totalAhora == 2) {
+                mensaje += ". " + socio.getNombre() + " ya tiene 2 clases";
+            }
+            return mensaje;
+        } else {
+            int posicion = clase.agregarAEspera(socio);
+            return "Clase llena: espera, posicion " + posicion;
+        }
     }
 
     // RF3. Cancelar inscripcion - boton "Cancelar inscripcion"

@@ -176,6 +176,58 @@ public class Gimnasio {
 
     // RF3. Cancelar inscripcion - boton "Cancelar inscripcion"
     public String cancelar(String documento, String codigoClase) {
-        return "cancelar: sin implementar";
+        if (documento == null || documento.trim().isEmpty() || codigoClase == null || codigoClase.trim().isEmpty()) {
+            return "Error: Documento y Codigo de clase son obligatorios";
+        }
+
+        String docLimpio = documento.trim();
+        String codigoLimpio = codigoClase.trim();
+
+        ClaseGrupal clase = buscarCodigo(codigoLimpio);
+        if (clase == null) {
+            return "Error: " + codigoLimpio + " no existe";
+        }
+
+        Socio socio = buscarSocio(docLimpio);
+        if (socio == null) {
+            return "Error: el socio no existe";
+        }
+
+        if (clase.estaEnEspera(docLimpio)) {
+            clase.removerDeEspera(docLimpio);
+            return socio.getNombre() + " sale de la lista de espera de " + clase.getCodigo();
+        }
+
+        if (!clase.estaInscrito(docLimpio)) {
+            return "Error: " + socio.getNombre() + " no esta en " + clase.getCodigo();
+        }
+
+        clase.removerInscrito(docLimpio);
+        String mensaje = socio.getNombre() + " sale.";
+
+        ArrayList<Socio> espera = clase.getListaEspera();
+        boolean promovido = false;
+
+        for (int i = 0; i < espera.size(); i++) {
+            Socio candidato = espera.get(i);
+            int clasesCandidato = contarClasesInscritas(candidato.getDocumento());
+
+            if (candidato.esBasico() && clasesCandidato >= 2) {
+                mensaje += " " + candidato.getNombre() + " se salta (2 clases).";
+            } else {
+                espera.remove(i);
+                clase.agregarInscrito(candidato);
+                mensaje += " " + candidato.getNombre() + " pasa a inscrito ("
+                        + clase.getInscritos().size() + "/" + clase.getCupo() + ")";
+                promovido = true;
+                break;
+            }
+        }
+
+        if (!promovido) {
+            mensaje += " Nadie pudo ocupar el cupo";
+        }
+
+        return mensaje;
     }
 }

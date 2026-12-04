@@ -68,4 +68,22 @@ public class ClaseGrupal {
         listaEspera.add(s);
         return listaEspera.size();
     }
+
+    public void removerInscrito(String documento) {
+        for (int i = 0; i < inscritos.size(); i++) {
+            if (inscritos.get(i).getDocumento().equals(documento)) {
+                inscritos.remove(i);
+                return;
+            }
+        }
+    }
+
+    public void removerDeEspera(String documento) {
+        for (int i = 0; i < listaEspera.size(); i++) {
+            if (listaEspera.get(i).getDocumento().equals(documento)) {
+                listaEspera.remove(i);
+                return;
+            }
+        }
+    }
 }
